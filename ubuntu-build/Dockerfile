@@ -29,6 +29,12 @@ cmake -B build . -DADA_TESTING=OFF -DADA_TOOLS=OFF -DADA_INCLUDE_URL_PATTERN=OFF
 cmake --build build
 cmake --install build
 cd .. && rm -rf ada
+git clone -b 0.3.62 --depth=1 https://github.com/PipeWire/pipewire.git
+cd pipewire
+meson build --buildtype=plain -Dtests=disabled -Dexamples=disabled -Dspa-plugins=disabled -Dsession-managers=
+meson compile -C build
+meson install -C build
+cd ..
 rm -rf /usr/local/include/tg_owt /usr/local/lib*/libtg_owt.a /usr/local/lib*/cmake/tg_owt
 git init tg_owt && cd tg_owt
 git remote add origin https://github.com/desktop-app/tg_owt.git
@@ -39,4 +45,6 @@ cmake -B build . -DTG_OWT_DLOPEN_PIPEWIRE=ON
 cmake --build build
 cmake --install build
 cd .. && rm -rf tg_owt
+ninja -C pipewire/build uninstall
+rm -rf pipewire
 X
