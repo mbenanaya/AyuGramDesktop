@@ -23,4 +23,10 @@ mkdir -p /usr/local/lib /usr/local/include/tlottie
 objcopy --strip-debug target/x86_64-unknown-linux-gnu/release/libtlottie.a /usr/local/lib/libtlottie.a
 cp include/tlottie.h /usr/local/include/tlottie/tlottie.h
 cd .. && rm -rf tlottie patches /usr/src/rustup /usr/src/cargo
+git clone -b v3.2.4 --depth=1 https://github.com/ada-url/ada.git
+cd ada
+cmake -B build . -DADA_TESTING=OFF -DADA_TOOLS=OFF -DADA_INCLUDE_URL_PATTERN=OFF
+cmake --build build
+cmake --install build
+cd .. && rm -rf ada
 X
