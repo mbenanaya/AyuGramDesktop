@@ -1,0 +1,35 @@
+name: Linux .deb
+on:
+  push:
+    branches: [linux]
+    tags: ['v*']
+  workflow_dispatch:
+
+jobs:
+  deb:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360          # GitHub's hard cap for hosted runners
+    permissions:
+      contents: write             # only needed for the release step
+    steps:
+      - name: Free disk space     # runner starts with ~14 GB free; build needs much more
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          docker system prune -af
+          df -h /
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Rename to Telegram
+        run: ./ubuntu-build/rebrand.sh
+      - name: Build
+        run: JOBS=$(nproc) ./ubuntu-build/build-deb.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ayugram-desktop-deb
+          path: '*.deb'
+      - name: Release (tags only)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: '*.deb'
