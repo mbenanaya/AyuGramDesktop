@@ -8,11 +8,12 @@ on:
 # prepare/mac.sh expects ../Libraries next to the checkout, so the source lives in tdesktop/.
 jobs:
   libs:
-    runs-on: macos-26              # Xcode 26: needed for the .icon app icons
+    runs-on: macos-15
     timeout-minutes: 360
     outputs:
       key: ${{ steps.key.outputs.key }}
     steps:
+      - run: sudo xcode-select -s /Applications/Xcode_26.3.app   # .icon app icons need Xcode 26; macos-15 defaults to 16.4
       - uses: actions/checkout@v4
         with:
           path: tdesktop
@@ -63,11 +64,12 @@ jobs:
 
   app:
     needs: libs
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 360
     permissions:
       contents: write             # the release step
     steps:
+      - run: sudo xcode-select -s /Applications/Xcode_26.3.app   # .icon app icons need Xcode 26; macos-15 defaults to 16.4
       - uses: actions/checkout@v4
         with:
           path: tdesktop
