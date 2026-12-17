@@ -13,6 +13,12 @@
 
 #include <QSvgRenderer>
 
+#ifdef Q_OS_LINUX
+#include "platform/platform_specific.h"
+
+#include <QtCore/QStandardPaths>
+#endif // Q_OS_LINUX
+
 namespace AyuAssets {
 namespace {
 
@@ -86,6 +92,34 @@ QImage LastLoadedPad;
 	return image;
 }
 
+#ifdef Q_OS_LINUX
+// Docks (GNOME on Wayland) show the launcher's theme icon, not the window icon;
+// a copy in ~/.local/share/icons overrides the one the package installs.
+void ExportThemeIcon(const QString &name) {
+	auto image = CreateImage(name, Size(512));
+	if (image.isNull()) {
+		return;
+	}
+	image.setDevicePixelRatio(1.);
+	const auto root = QStandardPaths::writableLocation(
+		QStandardPaths::GenericDataLocation) + u"/icons/hicolor/"_q;
+	for (const auto s : { 16, 32, 48, 64, 128, 256, 512 }) {
+		const auto dir = root + u"%1x%1/apps/"_q.arg(s);
+		QDir().mkpath(dir);
+		const auto path = dir + Platform::ApplicationIconName() + u".png"_q;
+		QFile::remove(path);
+		image.scaled(s, s, Qt::KeepAspectRatio, Qt::SmoothTransformation)
+			.save(path);
+	}
+	// Icon themes rescan only when the theme folder's mtime changes.
+	auto stamp = QFile(root + u".ayu-icon"_q);
+	if (stamp.open(QIODevice::WriteOnly)) {
+		stamp.close();
+		stamp.remove();
+	}
+}
+#endif // Q_OS_LINUX
+
 void LoadIcons() {
 	const auto &settings = AyuSettings::getInstance();
 	if (LastLoadedName != settings.appIcon()) {
@@ -95,6 +129,9 @@ void LoadIcons() {
 			settings.appIcon(),
 			Size(kLogoSize),
 			kLogoPadding);
+#ifdef Q_OS_LINUX
+		ExportThemeIcon(LastLoadedName);
+#endif // Q_OS_LINUX
 	}
 }
 
