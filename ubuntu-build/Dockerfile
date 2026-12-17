@@ -38,7 +38,7 @@ cd ..
 rm -rf /usr/local/include/tg_owt /usr/local/lib*/libtg_owt.a /usr/local/lib*/cmake/tg_owt
 git init tg_owt && cd tg_owt
 git remote add origin https://github.com/desktop-app/tg_owt.git
-git fetch --depth=1 origin 5c5c71258777d0196dbb3a09cc37d2f56ead28ab
+git fetch --depth=1 origin a9aea5d1b0bb02a9646941906d671186e9b8bace
 git reset --hard FETCH_HEAD
 git submodule update --init --recursive --depth=1
 cmake -B build . -DTG_OWT_DLOPEN_PIPEWIRE=ON
