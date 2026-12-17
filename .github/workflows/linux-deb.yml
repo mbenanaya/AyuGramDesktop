@@ -39,5 +39,5 @@ jobs:
         with:
           tag_name: v${{ steps.ver.outputs.v }}
           target_commitish: ${{ github.sha }}
-          name: Telegram ${{ steps.ver.outputs.v }}
+          name: v${{ steps.ver.outputs.v }}
           files: Telegram_${{ steps.ver.outputs.v }}.deb
