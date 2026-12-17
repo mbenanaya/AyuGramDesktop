@@ -1,4 +1,4 @@
-FROM ghcr.io/telegramdesktop/tdesktop/centos_env:latest
+FROM ghcr.io/telegramdesktop/tdesktop/centos_env@sha256:e5d454ea7e1ed05de63d0a46f5953ee0c44a5c82eca4d4094fd3565f1be83751
 USER root
 WORKDIR /tmp/w
 RUN <<X
