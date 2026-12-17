@@ -1,0 +1,100 @@
+name: macOS .dmg
+on:
+  push:
+    branches: [linux]
+    tags: ['v*']
+  workflow_dispatch:
+
+# prepare/mac.sh expects ../Libraries next to the checkout, so the source lives in tdesktop/.
+jobs:
+  libs:
+    runs-on: macos-26              # Xcode 26: needed for the .icon app icons
+    timeout-minutes: 360
+    outputs:
+      key: ${{ steps.key.outputs.key }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: tdesktop
+          submodules: recursive
+      - id: key                    # hashFiles only sees the repo after checkout
+        run: echo "key=mac-libs-${{ hashFiles('tdesktop/Telegram/build/prepare/prepare.py') }}" >> "$GITHUB_OUTPUT"
+      - id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            Libraries
+            ThirdParty
+          key: ${{ steps.key.outputs.key }}
+          restore-keys: ${{ steps.key.outputs.key }}-partial-
+      - name: Tools
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          brew install automake libtool wget pkg-config gnu-tar ninja nasm meson
+          sudo mdutil -a -i off || true
+      - name: Build libraries     # resumable: an unfinished run is cached and continued on re-run
+        id: prep
+        if: steps.cache.outputs.cache-hit != 'true'
+        timeout-minutes: 320
+        continue-on-error: true
+        run: |
+          ./tdesktop/Telegram/build/prepare/mac.sh silent
+          find Libraries -iname "*.dir" -prune -exec rm -rf {} + || true
+      - name: Cache finished libraries
+        if: steps.cache.outputs.cache-hit != 'true' && steps.prep.outcome == 'success'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            Libraries
+            ThirdParty
+          key: ${{ steps.key.outputs.key }}
+      - name: Cache unfinished libraries
+        if: steps.cache.outputs.cache-hit != 'true' && steps.prep.outcome != 'success'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            Libraries
+            ThirdParty
+          key: ${{ steps.key.outputs.key }}-partial-${{ github.run_id }}-${{ github.run_attempt }}
+      - if: steps.cache.outputs.cache-hit != 'true' && steps.prep.outcome != 'success'
+        run: |
+          echo "::error::Libraries are not finished. Re-run this workflow: it continues from the cache."
+          exit 1
+
+  app:
+    needs: libs
+    runs-on: macos-26
+    timeout-minutes: 360
+    permissions:
+      contents: write             # the release step
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: tdesktop
+          submodules: recursive
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            Libraries
+            ThirdParty
+          key: ${{ needs.libs.outputs.key }}
+          fail-on-cache-miss: true
+      - name: Tools
+        run: brew install ninja pkg-config
+      - name: Rename to Telegram
+        run: ./tdesktop/ubuntu-build/rebrand.sh
+      - name: Build
+        run: ./tdesktop/macos-build/build-dmg.sh
+      - id: ver
+        run: echo "v=$(awk '/AppVersionStr /{print $2}' tdesktop/Telegram/build/version)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: telegram-macos-dmg
+          path: tdesktop/Telegram_${{ steps.ver.outputs.v }}.dmg
+      - name: Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.ver.outputs.v }}
+          target_commitish: ${{ github.sha }}
+          name: v${{ steps.ver.outputs.v }}
+          files: tdesktop/Telegram_${{ steps.ver.outputs.v }}.dmg
