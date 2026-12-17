@@ -20,3 +20,8 @@ perl -pi -e 's/return GetInstance\(\)\.getValue\(key\);/return GetInstance().get
   "$S/lang/lang_instance.cpp"
 grep -q 'u"AyuGram"_q, u"Telegram"_q' "$S/lang/lang_instance.cpp" \
   || { echo "rebrand: Lang::details::Current() changed upstream, update rebrand.sh" >&2; exit 1; }
+
+# Default download folder: ~/Downloads/Telegram (AppName also names the data dir, so don't touch it).
+perl -pi -e 's/: AppName\.utf16\(\);/: u"Telegram"_q;/' "$S/core/file_utilities.cpp"
+grep -q ': u"Telegram"_q;' "$S/core/file_utilities.cpp" \
+  || { echo "rebrand: DefaultDownloadPathFolder() changed upstream, update rebrand.sh" >&2; exit 1; }
