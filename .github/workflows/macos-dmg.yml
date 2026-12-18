@@ -27,12 +27,21 @@ jobs:
             Libraries
             ThirdParty
           key: ${{ steps.key.outputs.key }}
-          restore-keys: ${{ steps.key.outputs.key }}-partial-
+          restore-keys: |
+            ${{ steps.key.outputs.key }}-partial-
+            mac-libs-
       - name: Tools
         if: steps.cache.outputs.cache-hit != 'true'
         run: |
           brew install automake libtool wget pkg-config gnu-tar ninja nasm meson
           sudo mdutil -a -i off || true
+          # the runner disk fills up while caching an unfinished build; drop what we never use
+          keep=$(cd /Applications/Xcode_26.3.app && pwd -P)   # may be a symlink to Xcode_26.3.x.app
+          for x in /Applications/Xcode*.app; do
+            [ "$x" = /Applications/Xcode_26.3.app ] || [ "$(cd "$x" && pwd -P)" = "$keep" ] || sudo rm -rf "$x"
+          done
+          sudo rm -rf ~/Library/Android /usr/local/share/dotnet ~/.dotnet || true
+          df -h /
       - name: Build libraries     # resumable: an unfinished run is cached and continued on re-run
         id: prep
         if: steps.cache.outputs.cache-hit != 'true'
